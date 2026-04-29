@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spendlog — Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,wght@0,300;0,500;0,700;1,300;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a18; --ink-muted: #6b6b66; --ink-faint: #a8a8a2;
+    --surface: #faf9f6; --surface-alt: #f2f0ea; --border: rgba(26,26,24,0.1);
+    --accent: #c85a2e; --accent-light: #f9ece6;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-mono); background: var(--surface); color: var(--ink); min-height: 100vh; font-size: 13px; }
+  .app-shell { max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .logo { font-family: var(--font-display); font-size: 26px; font-weight: 300; font-style: italic; color: var(--ink); letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); font-weight: 500; }
+  .total-pill { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+  .total-pill strong { font-size: 15px; color: var(--ink); font-weight: 500; }
+  .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat { background: var(--surface-alt); border-radius: 10px; padding: 14px 16px; }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-faint); margin-bottom: 6px; }
+  .stat-value { font-family: var(--font-display); font-size: 22px; font-weight: 500; color: var(--ink); }
+  .stat-value.accent { color: var(--accent); }
+  .add-form { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; }
+  .form-title { font-family: var(--font-display); font-size: 15px; font-weight: 500; margin-bottom: 1.25rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .field label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink-faint); }
+  .field input, .field select, .field textarea { background: var(--surface-alt); border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--ink); outline: none; transition: border-color 0.15s; width: 100%; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: white; }
+  .field textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .btn-add { width: 100%; padding: 11px; background: var(--accent); color: white; border: none; border-radius: 8px; font-family: var(--font-mono); font-size: 13px; font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.1s; letter-spacing: 0.5px; }
+  .btn-add:hover { opacity: 0.9; } .btn-add:active { transform: scale(0.99); }
+  .controls { display: flex; gap: 10px; margin-bottom: 1.25rem; align-items: center; flex-wrap: wrap; }
+  .search-wrap { flex: 1; position: relative; min-width: 180px; }
+  .search-wrap input { width: 100%; background: var(--surface-alt); border: 1px solid transparent; border-radius: 8px; padding: 8px 12px 8px 32px; font-family: var(--font-mono); font-size: 13px; color: var(--ink); outline: none; }
+  .search-wrap input:focus { border-color: var(--accent); background: white; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-faint); font-size: 14px; pointer-events: none; }
+  .filter-select { background: var(--surface-alt); border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); outline: none; cursor: pointer; }
+  .filter-select:focus { border-color: var(--accent); }
+  .section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-faint); margin-bottom: 10px; }
+  .expense-list { display: flex; flex-direction: column; gap: 8px; }
+  .expense-item { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 14px; transition: border-color 0.15s; animation: fadeSlide 0.2s ease; }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .expense-item:hover { border-color: rgba(26,26,24,0.2); }
+  .cat-dot { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .expense-body { flex: 1; min-width: 0; }
+  .expense-name { font-family: var(--font-display); font-weight: 500; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  .expense-meta { font-size: 11px; color: var(--ink-muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cat-tag { font-size: 10px; padding: 2px 7px; border-radius: 5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .expense-note { font-size: 11px; color: var(--ink-muted); margin-top: 5px; font-style: italic; line-height: 1.4; }
+  .expense-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .expense-amount { font-family: var(--font-display); font-size: 16px; font-weight: 500; color: var(--ink); }
+  .btn-del { background: none; border: none; cursor: pointer; color: var(--ink-faint); font-size: 15px; line-height: 1; padding: 2px; transition: color 0.15s; }
+  .btn-del:hover { color: var(--accent); }
+  .expense-date { font-size: 11px; color: var(--ink-faint); }
+  .empty-state { text-align: center; padding: 3rem 2rem; color: var(--ink-faint); }
+  .empty-state .big { font-size: 32px; margin-bottom: 0.5rem; }
+  .empty-state p { font-size: 12px; line-height: 1.6; }
+  .month-group-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-faint); margin: 1.5rem 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .month-group-label span { color: var(--ink-muted); font-weight: 500; }
+  .export-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 520px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; }
+    .summary-strip { grid-template-columns: 1fr 1fr; }
+    .summary-strip .stat:last-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="logo">spend<span>log</span></div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+      <div class="total-pill">Total: <strong id="grand-total">$0.00</strong></div>
+    </div>
+  </header>
+
+  <div class="summary-strip">
+    <div class="stat"><div class="stat-label">This Month</div><div class="stat-value accent" id="month-total">$0</div></div>
+    <div class="stat"><div class="stat-label">Entries</div><div class="stat-value" id="entry-count">0</div></div>
+    <div class="stat"><div class="stat-label">Avg / entry</div><div class="stat-value" id="avg-amount">$0</div></div>
+  </div>
+
+  <div class="add-form">
+    <div class="form-title">Add expense</div>
+    <div class="form-grid">
+      <div class="field"><label>Name</label><input type="text" id="inp-name" placeholder="e.g. Coffee, Uber..." /></div>
+      <div class="field"><label>Amount ($)</label><input type="number" id="inp-amount" placeholder="0.00" step="0.01" min="0" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Category</label>
+        <select id="inp-cat">
+          <option value="food">🍔 Food &amp; Dining</option>
+          <option value="transport">🚗 Transport</option>
+          <option value="shopping">🛍️ Shopping</option>
+          <option value="health">💊 Health</option>
+          <option value="entertainment">🎬 Entertainment</option>
+          <option value="bills">💡 Bills &amp; Utilities</option>
+          <option value="travel">✈️ Travel</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Date</label><input type="date" id="inp-date" /></div>
+    </div>
+    <div class="field" style="margin-bottom:12px"><label>Note (optional)</label><textarea id="inp-note" placeholder="Any details, context, or tags..."></textarea></div>
+    <button class="btn-add" onclick="addExpense()">+ Add Expense</button>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="search-inp" placeholder="Search expenses..." oninput="render()" />
+    </div>
+    <select class="filter-select" id="filter-cat" onchange="render()">
+      <option value="">All categories</option>
+      <option value="food">Food</option><option value="transport">Transport</option>
+      <option value="shopping">Shopping</option><option value="health">Health</option>
+      <option value="entertainment">Entertainment</option><option value="bills">Bills</option>
+      <option value="travel">Travel</option><option value="other">Other</option>
+    </select>
+    <select class="filter-select" id="sort-by" onchange="render()">
+      <option value="date-desc">Newest first</option>
+      <option value="date-asc">Oldest first</option>
+      <option value="amount-desc">Highest amount</option>
+      <option value="amount-asc">Lowest amount</option>
+    </select>
+  </div>
+
+  <div class="section-label">Expenses</div>
+  <div class="expense-list" id="expense-list"></div>
+</div>
+
+<script>
+const CATS = {
+  food: { emoji: '🍔', label: 'Food', bg: '#fef4e0', color: '#a06010' },
+  transport: { emoji: '🚗', label: 'Transport', bg: '#e6f0fb', color: '#1a5fa0' },
+  shopping: { emoji: '🛍️', label: 'Shopping', bg: '#f5e8fb', color: '#7a30a0' },
+  health: { emoji: '💊', label: 'Health', bg: '#e8f6ee', color: '#1a6a40' },
+  entertainment: { emoji: '🎬', label: 'Entertainment', bg: '#fce8e6', color: '#a03020' },
+  bills: { emoji: '💡', label: 'Bills', bg: '#e6f9f5', color: '#0a6a5a' },
+  travel: { emoji: '✈️', label: 'Travel', bg: '#eee8fc', color: '#4a30a0' },
+  other: { emoji: '📦', label: 'Other', bg: '#f0f0ec', color: '#5a5a50' },
+};
+
+let expenses = JSON.parse(localStorage.getItem('spendlog_v1') || '[]');
+
+function save() { localStorage.setItem('spendlog_v1', JSON.stringify(expenses)); }
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+document.getElementById('inp-date').value = todayStr();
+
+function addExpense() {
+  const name = document.getElementById('inp-name').value.trim();
+  const amount = parseFloat(document.getElementById('inp-amount').value);
+  const cat = document.getElementById('inp-cat').value;
+  const date = document.getElementById('inp-date').value || todayStr();
+  const note = document.getElementById('inp-note').value.trim();
+  if (!name) { alert('Please enter an expense name.'); return; }
+  if (isNaN(amount) || amount <= 0) { alert('Please enter a valid amount.'); return; }
+  expenses.unshift({ id: Date.now(), name, amount, cat, date, note });
+  save();
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-amount').value = '';
+  document.getElementById('inp-note').value = '';
+  document.getElementById('inp-date').value = todayStr();
+  render();
+}
+
+function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  expenses = expenses.filter(e => e.id !== id);
+  save(); render();
+}
+
+function fmt(n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function monthKey(dateStr) {
+  const [y, m] = dateStr.split('-');
+  return new Date(parseInt(y), parseInt(m)-1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+function exportCSV() {
+  const rows = [['Date','Name','Category','Amount','Note']];
+  expenses.forEach(e => rows.push([e.date, e.name, CATS[e.cat]?.label || e.cat, e.amount.toFixed(2), e.note]));
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'spendlog-' + todayStr() + '.csv';
+  a.click();
+}
+
+function render() {
+  const query = document.getElementById('search-inp').value.toLowerCase();
+  const catFilter = document.getElementById('filter-cat').value;
+  const sortBy = document.getElementById('sort-by').value;
+
+  let filtered = expenses.filter(e => {
+    const matchQ = !query || e.name.toLowerCase().includes(query) || (e.note && e.note.toLowerCase().includes(query));
+    return matchQ && (!catFilter || e.cat === catFilter);
+  });
+
+  filtered.sort((a, b) => {
+    if (sortBy === 'date-desc') return b.date.localeCompare(a.date) || b.id - a.id;
+    if (sortBy === 'date-asc') return a.date.localeCompare(b.date) || a.id - b.id;
+    if (sortBy === 'amount-desc') return b.amount - a.amount;
+    return a.amount - b.amount;
+  });
+
+  const grand = expenses.reduce((s, e) => s + e.amount, 0);
+  document.getElementById('grand-total').textContent = fmt(grand);
+  document.getElementById('entry-count').textContent = expenses.length;
+  document.getElementById('avg-amount').textContent = expenses.length ? fmt(grand / expenses.length) : '$0';
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  document.getElementById('month-total').textContent = fmt(expenses.filter(e => e.date.startsWith(thisMonth)).reduce((s,e) => s+e.amount, 0));
+
+  const list = document.getElementById('expense-list');
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><div class="big">🧾</div><p>No expenses yet.<br>Add your first one above!</p></div>';
+    return;
+  }
+
+  const grouped = [];
+  filtered.forEach(e => {
+    const mk = monthKey(e.date);
+    if (!grouped.length || grouped[grouped.length-1].month !== mk) grouped.push({ month: mk, items: [] });
+    grouped[grouped.length-1].items.push(e);
+  });
+
+  let html = '';
+  grouped.forEach(g => {
+    const gs = g.items.reduce((s,e) => s+e.amount, 0);
+    html += `<div class="month-group-label">${g.month} <span>${fmt(gs)}</span></div>`;
+    g.items.forEach(e => {
+      const c = CATS[e.cat] || CATS.other;
+      const df = new Date(e.date+'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      html += `<div class="expense-item">
+        <div class="cat-dot" style="background:${c.bg}">${c.emoji}</div>
+        <div class="expense-body">
+          <div class="expense-name">${esc(e.name)}</div>
+          <div class="expense-meta">
+            <span class="cat-tag" style="background:${c.bg};color:${c.color}">${c.label}</span>
+            <span class="expense-date">${df}</span>
+          </div>
+          ${e.note ? `<div class="expense-note">${esc(e.note)}</div>` : ''}
+        </div>
+        <div class="expense-right">
+          <div class="expense-amount">${fmt(e.amount)}</div>
+          <button class="btn-del" onclick="deleteExpense(${e.id})" title="Delete">✕</button>
+        </div>
+      </div>`;
+    });
+  });
+  list.innerHTML = html;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+render();
+</script>
+</body>
+</html>
